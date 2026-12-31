@@ -5,6 +5,7 @@ Crop, trim and export recordings, such as OBS clips from an ultrawide monitor. I
 - **Crop** to 16:9, 21:9, 4:3, 1:1, 9:16 or any shape. Off until you turn it on.
 - **Trim** with the handles on the timeline, or with <kbd>I</kbd> and <kbd>O</kbd> at the playhead.
 - **Audio tracks** each show their waveform. The ticked ones are mixed into a single stereo track.
+- **Mixes are detected:** a track that only repeats others, such as OBS's track 1 when it carries everything, is turned off so nothing plays twice. Tick it to use it anyway.
 - **Bitrate and file size** are linked: change one and the other follows.
 - **Formats:** MP4, MKV, MOV, WebM and animated WebP, with H.264, H.265, H.266 or AV1.
 - **Graphics cards:** NVIDIA, Intel and AMD, in that order. Whatever the card can't do runs on the CPU.
@@ -76,4 +77,5 @@ npm run test:exports -- http://localhost:8080   # the same against a running ser
 - ffmpeg has no H.266 encoder for graphics cards, so it always uses the CPU and takes minutes. Few players can open H.266 yet.
 - NVIDIA cards stop at 4096 pixels wide for H.264, so an uncropped 5120×1440 clip uses the CPU there. H.265 and AV1 are fine.
 - MOV can't hold AV1, and WebM can only hold AV1 of these four.
+- A track counts as a mix only when next to nothing is left after taking the others out of it. A voice that's in no other track keeps it on, unless it's very faint (roughly 25 dB below the rest).
 - The size is an estimate. Clips of a few seconds can land 10 to 15% off.

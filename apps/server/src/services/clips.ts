@@ -8,6 +8,7 @@ import type { Encoders } from './encoders.js';
 import type { EventBus } from './events.js';
 import { audioStreams, bitDepth, follow, fps, pictureSize, probeArgs, reason, run, videoStream, type Probe, type Tools } from './ffmpeg.js';
 import { createLogger } from './logger.js';
+import { findMixes } from './mixes.js';
 import { WAVE_RATE, waveform } from './waveform.js';
 
 const log = createLogger('clips');
@@ -139,6 +140,7 @@ export class ClipStore {
 			duration: 0,
 			video: null,
 			tracks: [],
+			tracksCompared: false,
 			preview: { state: 'waiting', percent: 0 },
 		};
 		const entry: ClipEntry = {
@@ -189,25 +191,45 @@ export class ClipStore {
 			bitDepth: bitDepth(video.pix_fmt),
 			kbps: Number(video.bit_rate ?? probe.format.bit_rate) / 1000 || null,
 		};
-		clip.tracks = audioStreams(probe).map((s, index) => ({ index, title: trackTitle(s.tags), channels: s.channels ?? 2, ready: false }));
+		clip.tracks = audioStreams(probe).map((s, index) => ({ index, title: trackTitle(s.tags), channels: s.channels ?? 2, ready: false, mixOf: null }));
 		clip.state = 'ready';
 		this.changed(entry);
 		await Promise.all([this.makePreview(entry), this.readTracks(entry)]);
 	}
 
 	private async readTracks(entry: ClipEntry): Promise<void> {
+		const { clip } = entry;
+		const sound = new Map<number, Int16Array>();
 		await Promise.all(
 			audioStreams(entry.probe!).map(async (stream, index) => {
 				try {
 					const args = trackArgs(entry.source, stream, this.trackFile(entry, index), WAVE_RATE);
-					entry.waves.set(index, waveform(await run(this.deps.tools.ffmpeg, args, { signal: entry.abort.signal, timeoutMs: 30 * 60_000 })));
-					entry.clip.tracks[index]!.ready = true;
+					const pcm = await run(this.deps.tools.ffmpeg, args, { signal: entry.abort.signal, timeoutMs: 30 * 60_000 });
+					entry.waves.set(index, waveform(pcm));
+					// Copied, since a Buffer may start at an odd address.
+					if (clip.tracks.length > 1) sound.set(index, new Int16Array(new Uint8Array(pcm.subarray(0, pcm.length & ~1)).buffer));
+					clip.tracks[index]!.ready = true;
 					this.changed(entry);
 				} catch (err) {
-					if (!entry.abort.signal.aborted) log.warn(`Couldn’t read audio track ${index + 1} of ${entry.clip.name}: ${reason(err)}`);
+					if (!entry.abort.signal.aborted) log.warn(`Couldn’t read audio track ${index + 1} of ${clip.name}: ${reason(err)}`);
 				}
 			})
 		);
+		try {
+			const indexes = [...sound.keys()].sort((a, b) => a - b);
+			const mixes = await findMixes(
+				indexes.map((i) => sound.get(i)!),
+				entry.abort.signal
+			);
+			for (const { track, of } of mixes) {
+				clip.tracks[indexes[track]!]!.mixOf = of.map((i) => indexes[i]!);
+				log.log(`Track ${indexes[track]! + 1} of ${clip.name} is a mix of ${of.map((i) => indexes[i]! + 1).join(' and ')}.`);
+			}
+		} catch (err) {
+			if (!entry.abort.signal.aborted) log.warn(`Couldn’t compare the tracks of ${clip.name}: ${reason(err)}`);
+		}
+		clip.tracksCompared = true;
+		this.changed(entry);
 	}
 
 	private async makePreview(entry: ClipEntry): Promise<void> {

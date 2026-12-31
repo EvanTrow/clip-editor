@@ -31,6 +31,8 @@ export interface ClipTrack {
 	channels: number;
 	/** Its sound and waveform can be fetched. */
 	ready: boolean;
+	/** The tracks it's a mix of, when it has nothing of its own. Playing it with them would double their sound. */
+	mixOf: number[] | null;
 }
 export interface Clip {
 	id: string;
@@ -42,6 +44,8 @@ export interface Clip {
 	duration: number;
 	video: ClipVideo | null;
 	tracks: ClipTrack[];
+	/** The tracks have been compared, so every `mixOf` is known. */
+	tracksCompared: boolean;
 	/** The light copy the editor plays. */
 	preview: { state: 'waiting' | 'working' | 'ready' | 'error'; percent: number };
 }

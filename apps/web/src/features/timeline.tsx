@@ -17,6 +17,7 @@ export interface TimelineProps {
 	tracks: ClipTrack[];
 	/** What stands in for the tracks when there are none. */
 	noTracks: string;
+	/** The tracks that are off, whether by choice or for being a mix. */
 	muted: readonly number[];
 	onMute: (index: number, muted: boolean) => void;
 	start: number;
@@ -25,6 +26,7 @@ export interface TimelineProps {
 }
 
 const LABELS = 'w-36 shrink-0';
+const trackName = (tracks: ClipTrack[], index: number) => tracks.find((t) => t.index === index)?.title ?? `Track ${index + 1}`;
 
 /** The clip's sound, one lane per track, with the trim handles and the playhead across all of them. */
 export function Timeline({ clipId, player, duration, fps, tracks, noTracks, muted, onMute, start, end, onTrim }: TimelineProps) {
@@ -68,11 +70,22 @@ export function Timeline({ clipId, player, duration, fps, tracks, noTracks, mute
 			<div className={cn(LABELS, 'pt-6')}>
 				{tracks.map((t) => {
 					const on = !muted.includes(t.index);
+					const mix = t.mixOf && `${t.mixOf.length > 1 ? 'Mix of' : 'Same as'} ${t.mixOf.map((i) => i + 1).join(' + ')}`;
 					return (
 						<label key={t.index} className='flex h-14 cursor-pointer items-center gap-2 border-t px-3 text-sm'>
 							<Checkbox checked={on} onCheckedChange={(value) => onMute(t.index, value !== true)} />
-							<span className={cn('truncate', !on && 'text-muted-foreground line-through')} title={t.title ?? undefined}>
-								{t.title ?? `Track ${t.index + 1}`}
+							<span className='min-w-0'>
+								<span className={cn('block truncate', !on && 'text-muted-foreground line-through')} title={t.title ?? undefined}>
+									{trackName(tracks, t.index)}
+								</span>
+								{mix && (
+									<span
+										className='block truncate text-[11px] text-muted-foreground'
+										title={`All of its sound is also in ${t.mixOf!.map((i) => trackName(tracks, i)).join(' and ')}, so it’s off to keep that from playing twice.`}
+									>
+										{mix}
+									</span>
+								)}
 							</span>
 						</label>
 					);

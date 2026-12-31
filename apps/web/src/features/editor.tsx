@@ -53,7 +53,21 @@ export function Editor({ open, clip, jobs, addJob, settings, update }: EditorPro
 	};
 	useEffect(() => player.setRange(start, end || Infinity), [player, start, end]);
 
-	const { crop, mutedTracks, volume } = settings;
+	const { crop, volume } = settings;
+	const tracks = useMemo(() => clip?.tracks ?? [], [clip]);
+	// A mix of other tracks is off, or their sound would double. Turning it on is for this clip only, so the next one is judged on its own.
+	const [keptMixes, setKeptMixes] = useState<number[]>([]);
+	const off = useMemo(() => {
+		const mixes = tracks.filter((t) => t.mixOf && !keptMixes.includes(t.index)).map((t) => t.index);
+		return [...new Set([...settings.mutedTracks, ...mixes])];
+	}, [tracks, keptMixes, settings.mutedTracks]);
+	const mute = (index: number, muted: boolean) => {
+		const saved = settings.mutedTracks.filter((i) => i !== index);
+		if (tracks.find((t) => t.index === index)?.mixOf) {
+			setKeptMixes((old) => (muted ? old.filter((i) => i !== index) : [...old, index]));
+			if (!muted && saved.length < settings.mutedTracks.length) update({ mutedTracks: saved });
+		} else update({ mutedTracks: muted ? [...saved, index].sort((a, b) => a - b) : saved });
+	};
 	const rect = useMemo<Rect>(() => (source ? fitRect(crop.aspect, crop.rect, source) : crop.rect), [crop, source]);
 	const output = useMemo(
 		() =>
@@ -77,7 +91,7 @@ export function Editor({ open, clip, jobs, addJob, settings, update }: EditorPro
 	useEffect(() => {
 		player.setTracks(new Map(ready ? ready.split(',').map((i) => [Number(i), `/api/clips/${clipId}/tracks/${i}/audio`]) : []));
 	}, [player, clipId, ready]);
-	useEffect(() => player.setMuted(mutedTracks), [player, mutedTracks]);
+	useEffect(() => player.setMuted(off), [player, off]);
 	useEffect(() => player.setVolume(volume), [player, volume]);
 
 	const setPoint = (which: 'start' | 'end') => {
@@ -109,8 +123,7 @@ export function Editor({ open, clip, jobs, addJob, settings, update }: EditorPro
 
 	const picture = source ?? { width: 16, height: 9 };
 	const scale = Math.min(room.width / picture.width, room.height / picture.height) || 0;
-	const tracks = clip?.tracks ?? [];
-	const chosen = tracks.map((t) => t.index).filter((i) => !mutedTracks.includes(i));
+	const chosen = tracks.map((t) => t.index).filter((i) => !off.includes(i));
 	const uploading = open.localUrl !== null && open.uploaded < open.size;
 	const waiting = clip?.error
 		? 'This clip can’t be exported'
@@ -118,7 +131,9 @@ export function Editor({ open, clip, jobs, addJob, settings, update }: EditorPro
 			? `Uploading ${Math.floor((open.uploaded / open.size) * 100)}%`
 			: clip?.state !== 'ready'
 				? 'Reading the clip'
-				: null;
+				: !clip.tracksCompared
+					? 'Comparing the audio tracks'
+					: null;
 
 	return (
 		<div className='flex flex-col lg:min-h-0 lg:flex-1 lg:flex-row'>
@@ -193,10 +208,8 @@ export function Editor({ open, clip, jobs, addJob, settings, update }: EditorPro
 					<Timeline
 						clipId={clip?.id ?? null}
 						noTracks={clip?.state === 'ready' ? 'No sound' : clip?.error ? '' : uploading ? 'Sound after upload' : 'Reading sound'}
-						muted={mutedTracks}
-						onMute={(index, off) =>
-							update({ mutedTracks: off ? [...mutedTracks, index].sort((a, b) => a - b) : mutedTracks.filter((i) => i !== index) })
-						}
+						muted={off}
+						onMute={mute}
 						onTrim={changeTrim}
 						{...{ player, duration, fps, tracks, start, end }}
 					/>
