@@ -79,3 +79,7 @@ npm run test:exports -- http://localhost:8080   # the same against a running ser
 - MOV can't hold AV1, and WebM can only hold AV1 of these four.
 - A track counts as a mix only when next to nothing is left after taking the others out of it. A voice that's in no other track keeps it on, unless it's very faint (roughly 25 dB below the rest).
 - The size is an estimate. Clips of a few seconds can land 10 to 15% off.
+
+## Licence
+
+[MIT](LICENSE). The Windows installer and the Docker image also contain FFmpeg, which has its own licence, the GPL v3.

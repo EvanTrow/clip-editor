@@ -4,6 +4,7 @@
 	"version": "0.1.0",
 	"description": "Crop, trim and export recordings",
 	"author": "Clip Editor",
+	"license": "MIT",
 	"private": true,
 	"type": "module",
 	"main": "dist/main.js",
