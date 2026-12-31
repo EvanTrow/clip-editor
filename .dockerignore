@@ -1,0 +1,21 @@
+# Only sources go into the image. Never recordings, local data or build output.
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/*.log
+**/*.test.ts
+.data
+.env
+.env.*
+!.env.example
+.git
+.claude
+release
+apps/desktop/src
+apps/desktop/scripts
+apps/desktop/vendor
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.avi

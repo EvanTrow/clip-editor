@@ -1,0 +1,23 @@
+# docker compose up -d --build, then open http://localhost:8080 (or HTTP_PORT).
+# This runs on the CPU. For a graphics card, add its file:
+#   NVIDIA:        docker compose -f docker-compose.yml -f docker-compose.nvidia.yml up -d --build
+#   Intel or AMD:  docker compose -f docker-compose.yml -f docker-compose.dri.yml up -d --build
+name: clip-editor
+
+services:
+  app:
+    build: .
+    image: clip-editor
+    restart: unless-stopped
+    # Reaps FFmpeg processes, and passes on the signal to stop.
+    init: true
+    environment:
+      HWACCEL: ${HWACCEL:-auto}
+    ports:
+      - '${HTTP_PORT:-8080}:8080'
+    volumes:
+      # Settings, and the clips being worked on: leave room for a few recordings.
+      - ${DATA_PATH:-data}:/data
+
+volumes:
+  data:

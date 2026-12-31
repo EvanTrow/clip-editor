@@ -1,0 +1,11 @@
+# Needs the NVIDIA Container Toolkit on Linux. Docker Desktop on Windows has it built in.
+services:
+  app:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              # `video` is what NVENC needs.
+              capabilities: [gpu, video, compute, utility]

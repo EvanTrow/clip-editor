@@ -1,0 +1,23 @@
+{
+	"name": "@clip-editor/desktop",
+	"productName": "Clip Editor",
+	"version": "0.1.0",
+	"description": "Crop, trim and export recordings",
+	"author": "Clip Editor",
+	"private": true,
+	"type": "module",
+	"main": "dist/main.js",
+	"scripts": {
+		"bundle": "node scripts/bundle.js",
+		"start": "node scripts/fetch-ffmpeg.js && npm run bundle && electron .",
+		"unpacked": "node scripts/fetch-ffmpeg.js && npm run bundle && electron-builder --win dir --publish never",
+		"installer": "node scripts/fetch-ffmpeg.js && npm run bundle && electron-builder --win nsis --publish never",
+		"typecheck": "tsc -p tsconfig.json --noEmit"
+	},
+	"devDependencies": {
+		"@clip-editor/server": "^0.0.0",
+		"electron": "45.8.3",
+		"electron-builder": "^26.18.0",
+		"esbuild": "^0.28.2"
+	}
+}

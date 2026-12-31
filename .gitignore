@@ -1,0 +1,19 @@
+node_modules/
+dist/
+release/
+*.tsbuildinfo
+*.log
+.env
+.env.*
+!.env.example
+.data/
+.eslintcache
+coverage/
+# The bundled FFmpeg, fetched by apps/desktop/scripts/fetch-ffmpeg.js
+apps/desktop/vendor/
+# Recordings and exports never belong in the repository.
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.avi

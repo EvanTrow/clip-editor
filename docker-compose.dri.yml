@@ -1,0 +1,5 @@
+# Intel and AMD cards, on a Linux host.
+services:
+  app:
+    devices:
+      - /dev/dri:/dev/dri

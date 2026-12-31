@@ -1,0 +1,6 @@
+node_modules
+dist
+release
+.data
+apps/desktop/vendor
+package-lock.json

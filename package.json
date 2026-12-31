@@ -1,0 +1,46 @@
+{
+	"name": "clip-editor",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"workspaces": [
+		"packages/*",
+		"apps/*"
+	],
+	"engines": {
+		"node": ">=22.12"
+	},
+	"scripts": {
+		"dev": "concurrently -k -n server,web -c blue,magenta \"npm run dev -w @clip-editor/server\" \"npm run dev -w @clip-editor/web\"",
+		"build": "npm run build -w @clip-editor/shared && npm run build -w @clip-editor/server && npm run build -w @clip-editor/web",
+		"desktop": "npm run build && npm run start -w @clip-editor/desktop",
+		"desktop:installer": "npm run build && npm run installer -w @clip-editor/desktop",
+		"desktop:unpacked": "npm run build && npm run unpacked -w @clip-editor/desktop",
+		"typecheck": "npm run typecheck --workspaces --if-present",
+		"lint": "eslint .",
+		"lint:fix": "eslint . --fix",
+		"format": "prettier --write .",
+		"format:check": "prettier --check .",
+		"test": "vitest run",
+		"test:watch": "vitest",
+		"test:exports": "node scripts/test-exports.js"
+	},
+	"devDependencies": {
+		"@eslint/js": "^10.0.1",
+		"@types/node": "^22.20.8",
+		"concurrently": "^10.1.0",
+		"eslint": "^10.17.0",
+		"eslint-config-prettier": "^10.2.0",
+		"eslint-plugin-react-hooks": "^7.1.1",
+		"eslint-plugin-react-refresh": "^0.5.8",
+		"globals": "^17.15.0",
+		"prettier": "^3.10.3",
+		"typescript": "~6.0.3",
+		"typescript-eslint": "^8.76.0",
+		"vite": "^7.3.8",
+		"vitest": "^5.1.2"
+	},
+	"overrides": {
+		"vite": "$vite"
+	}
+}

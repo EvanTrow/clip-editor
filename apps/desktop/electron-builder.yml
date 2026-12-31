@@ -1,0 +1,23 @@
+appId: clip-editor.desktop
+productName: Clip Editor
+directories:
+  output: ../../release
+  buildResources: build
+# Everything is bundled into dist, so there are no packages to take along.
+files:
+  - dist/**
+  - package.json
+extraResources:
+  - from: ../web/dist
+    to: web
+    filter: ['**/*', '!**/*.map']
+  - from: vendor/ffmpeg
+    to: ffmpeg
+npmRebuild: false
+win:
+  icon: build/icon.png
+# For the current user only, so it needs no administrator.
+nsis:
+  oneClick: true
+  perMachine: false
+  artifactName: Clip-Editor-Setup-${version}.${ext}
